@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aura Genze — Wear Your Aura</title>
+  <meta name="description" content="Aura Genze — premium streetwear. Wear your aura. Define your style.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="nav">
+    <a class="logo" href="#hero" aria-label="Aura Genze">
+      <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 1 47 39H35.5L24 19.5 12.5 39H1Z"/><path d="M17 31h14l3 8H14Z" class="cut"/></svg>
+      <span>Aura Genze</span>
+    </a>
+
+    <nav class="links" aria-label="Primary">
+      <a href="#" class="active">Home</a>
+      <a href="#">Shop</a>
+      <a href="#">About</a>
+      <a href="#">Collections</a>
+      <a href="#">Contact</a>
+    </nav>
+
+    <div class="tools">
+      <button aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+      <button aria-label="Cart" class="bag"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><i>0</i></button>
+      <button aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="hero">
+      <div class="stage">
+
+        <!-- Background videos -->
+        <div class="bg" aria-hidden="true">
+          <video muted playsinline preload="auto" poster="assets/videos/poster.jpg"><source src="assets/videos/aura-embroidery.mp4" type="video/mp4"></video>
+          <video muted playsinline preload="metadata"><source src="assets/videos/street-walk.mp4" type="video/mp4"></video>
+          <video muted playsinline preload="metadata"><source src="assets/videos/leather-sewing.mp4" type="video/mp4"></video>
+          <video muted playsinline preload="metadata"><source src="assets/videos/hoodie-making.mp4" type="video/mp4"></video>
+          <video muted playsinline preload="metadata"><source src="assets/videos/biker-zipper.mp4" type="video/mp4"></video>
+          <video muted playsinline preload="metadata"><source src="assets/videos/oversized-tee.mp4" type="video/mp4"></video>
+        </div>
+        <div class="shade" aria-hidden="true"></div>
+        <div class="grain" aria-hidden="true"></div>
+
+        <!-- Headline -->
+        <div class="headline">
+          <p class="wear"><i></i><span>Wear your</span><i></i></p>
+
+          <h1 class="aura-word" data-text="Aura" aria-label="Aura">
+            <span class="flare" aria-hidden="true"></span>
+            <span class="letters" aria-hidden="true">
+              <span class="ch" style="--i:0" data-c="A">A</span><span class="ch" style="--i:1" data-c="u">u</span><span class="ch" style="--i:2" data-c="r">r</span><span class="ch" style="--i:3" data-c="a">a</span>
+            </span>
+            <svg class="orbit" viewBox="0 0 640 220" aria-hidden="true" preserveAspectRatio="none">
+              <ellipse cx="320" cy="110" rx="308" ry="66" transform="rotate(-8 320 110)" pathLength="1"/>
+            </svg>
+          </h1>
+
+          <p class="define">Define your <b>Style</b></p>
+        </div>
+
+        <!-- Showcase -->
+        <div class="showcase">
+          <div class="halo" aria-hidden="true"></div>
+          <div class="carousel" id="carousel"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
