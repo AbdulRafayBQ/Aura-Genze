@@ -1,82 +1,175 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aura Genze — Wear Your Aura</title>
-  <meta name="description" content="Aura Genze — premium streetwear. Wear your aura. Define your style.">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<title>Aura Genze — Wear Your Aura</title>
+<meta name="description" content="Aura Genze — premium streetwear. Wear your Aura.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header class="hero" id="hero">
+  <img class="city" src="assets/city.webp" alt="">
+  <div class="fog f1"></div>
+  <div class="vignette"></div>
 
-  <!-- NAVBAR -->
-  <header class="nav">
-    <a class="logo" href="#hero" aria-label="Aura Genze">
-      <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 1 47 39H35.5L24 19.5 12.5 39H1Z"/><path d="M17 31h14l3 8H14Z" class="cut"/></svg>
-      <span>Aura Genze</span>
-    </a>
-
-    <nav class="links" aria-label="Primary">
-      <a href="#" class="active">Home</a>
-      <a href="#">Shop</a>
-      <a href="#">About</a>
-      <a href="#">Collections</a>
-      <a href="#">Contact</a>
-    </nav>
-
-    <div class="tools">
-      <button aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
-      <button aria-label="Cart" class="bag"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><i>0</i></button>
-      <button aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <!-- ===== white showroom (sits behind the lettering) ===== -->
+  <section class="room" id="room" aria-roledescription="carousel" aria-label="Featured jackets">
+    <div class="box" id="box">
+      <div class="halo"></div>
+      <div class="podium-shadow" id="pshadow"></div>
+      <div class="items" id="items"></div>
+      <div class="slots" id="slots"></div>
+      <a class="chip" id="chip" href="#shop"><span id="chipText">BROWN SHEARLING AVIATOR</span></a>
     </div>
-  </header>
 
-  <main>
-    <section class="hero" id="hero">
-      <div class="stage">
+    <button class="arrow prev" id="prev" aria-label="Previous piece"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    <button class="arrow next" id="next" aria-label="Next piece"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 
-        <!-- Background videos -->
-        <div class="bg" aria-hidden="true">
-          <video muted playsinline preload="auto" poster="assets/videos/poster.jpg"><source src="assets/videos/aura-embroidery.mp4" type="video/mp4"></video>
-          <video muted playsinline preload="metadata"><source src="assets/videos/street-walk.mp4" type="video/mp4"></video>
-          <video muted playsinline preload="metadata"><source src="assets/videos/leather-sewing.mp4" type="video/mp4"></video>
-          <video muted playsinline preload="metadata"><source src="assets/videos/hoodie-making.mp4" type="video/mp4"></video>
-          <video muted playsinline preload="metadata"><source src="assets/videos/biker-zipper.mp4" type="video/mp4"></video>
-          <video muted playsinline preload="metadata"><source src="assets/videos/oversized-tee.mp4" type="video/mp4"></video>
+    <ol class="count" id="count" aria-label="Choose piece"></ol>
+
+    <a class="scroll" href="#shop"><span>SCROLL DOWN</span><svg viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6"/></svg></a>
+    <a class="explore" href="#collections"><span>EXPLORE<b class="more"> COLLECTION</b></span><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
+  </section>
+
+  <div class="stage" id="stage">
+    <img class="jason jason-back" src="assets/jason.webp" alt="">
+    <img class="heli" src="assets/heli.webp" alt="">
+    <div class="beam"></div>
+    <div class="wear" aria-hidden="true"><span>WEAR</span><span>YOUR</span></div>
+    <h1 class="aura"><span>AURA</span></h1>
+    <img class="jason jason-front" src="assets/jason.webp" alt="Masked man pulling a bandana over his face">
+  </div>
+
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="#" aria-label="Aura Genze home">
+      <svg viewBox="0 0 50 46" aria-hidden="true"><path fill="#fff" d="M25 0 50 46H36L25 24 14 46H0z"/><path fill="#050505" d="M25 13l7 13-7-4-7 4z"/></svg>
+      <span>AURA GENZE</span>
+    </a>
+    <div class="links">
+      <a href="#" aria-current="page">Home</a><a href="#shop">Shop</a><a href="#about">About</a><a href="#collections">Collections</a><a href="#contact">Contact</a>
+    </div>
+    <div class="tools">
+      <button aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+      <button aria-label="Cart, 0 items"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="badge">0</span></button>
+      <button aria-label="Menu" id="menuBtn" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    </div>
+  </nav>
+  <div class="drawer" id="drawer"><a href="#">Home</a><a href="#collections">Shop</a><a href="#about">About</a><a href="#collections">Collections</a><a href="#contact">Contact</a></div>
+</header>
+
+<!-- ===== Collection Showcase Section (Interactive Model & Floating Jackets) ===== -->
+<main id="shop">
+  <section class="collection-stage" id="collections" aria-label="Premium Jackets Interactive Showcase">
+    <!-- Studio Background Layers -->
+    <div class="cs-bg" aria-hidden="true">
+      <div class="cs-studio-photo"></div>
+      <div class="cs-arches">
+        <span class="cs-arch a1"></span>
+        <span class="cs-arch a2"></span>
+        <span class="cs-arch a3"></span>
+      </div>
+      <div class="cs-floor"></div>
+      <div class="cs-vignette"></div>
+    </div>
+
+    <!-- Editorial Header & Framing -->
+    <div class="cs-editorial-left">
+      <div class="cs-eyebrow">
+        <span>EXPLORE THE COLLECTION</span>
+        <i aria-hidden="true"></i>
+      </div>
+      <h2 class="cs-title">Premium<br>Jackets</h2>
+    </div>
+
+    <div class="cs-editorial-right" aria-hidden="true">
+      <span>Wear the Attitude.</span>
+      <i></i>
+    </div>
+
+    <!-- Main Interactive Stage -->
+    <div class="cs-stage" id="csStage">
+      <!-- Left Floating Jackets (3 slots) -->
+      <div class="cs-rack cs-rack-left" id="csRackLeft" role="group" aria-label="Left jacket selection"></div>
+
+      <!-- Center Model Pedestal -->
+      <div class="cs-center" id="csCenter">
+        <div class="cs-model-shadow" id="csModelShadow" aria-hidden="true"></div>
+        <div class="cs-model-viewport" id="csModelViewport" aria-live="polite">
+          <!-- Model layers managed dynamically for smooth side-slide transitions -->
         </div>
-        <div class="shade" aria-hidden="true"></div>
-        <div class="grain" aria-hidden="true"></div>
 
-        <!-- Headline -->
-        <div class="headline">
-          <p class="wear"><i></i><span>Wear your</span><i></i></p>
-
-          <h1 class="aura-word" data-text="Aura" aria-label="Aura">
-            <span class="flare" aria-hidden="true"></span>
-            <span class="letters" aria-hidden="true">
-              <span class="ch" style="--i:0" data-c="A">A</span><span class="ch" style="--i:1" data-c="u">u</span><span class="ch" style="--i:2" data-c="r">r</span><span class="ch" style="--i:3" data-c="a">a</span>
-            </span>
-            <svg class="orbit" viewBox="0 0 640 220" aria-hidden="true" preserveAspectRatio="none">
-              <ellipse cx="320" cy="110" rx="308" ry="66" transform="rotate(-8 320 110)" pathLength="1"/>
-            </svg>
-          </h1>
-
-          <p class="define">Define your <b>Style</b></p>
-        </div>
-
-        <!-- Showcase -->
-        <div class="showcase">
-          <div class="halo" aria-hidden="true"></div>
-          <div class="carousel" id="carousel"></div>
+        <!-- Floating Glass Product Pill -->
+        <div class="cs-pill" id="csPill">
+          <div class="cs-pill-meta">
+            <span class="cs-pill-name" id="csPillName">Urban Hooded Shell</span>
+            <span class="cs-pill-price" id="csPillPrice">Rs. 8,999</span>
+          </div>
+          <button type="button" class="cs-pill-btn" id="csPillBtn" aria-label="View jacket details">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
         </div>
       </div>
-    </section>
-  </main>
 
-  <script src="script.js"></script>
+      <!-- Right Floating Jackets (3 slots) -->
+      <div class="cs-rack cs-rack-right" id="csRackRight" role="group" aria-label="Right jacket selection"></div>
+    </div>
+
+    <!-- Bottom Left Scroll Cue -->
+    <a class="cs-scroll-cue" href="#collections-details" id="csScrollCue">
+      <span class="cs-mouse" aria-hidden="true"><i></i></span>
+      <span>Scroll to Explore</span>
+    </a>
+
+    <!-- Bottom Right Pagination & Controls -->
+    <div class="cs-controls">
+      <div class="cs-counter" aria-live="polite">
+        <span class="cs-cur" id="csCur">04</span>
+        <span class="cs-tot">/ 06</span>
+      </div>
+      <div class="cs-nav-btns">
+        <button type="button" class="cs-arrow" id="csPrev" aria-label="Previous jacket">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        </button>
+        <button type="button" class="cs-arrow" id="csNext" aria-label="Next jacket">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick-View Drawer / Modal for the Selected Jacket -->
+  <div class="cs-modal" id="csModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="csModalTitle">
+    <div class="cs-modal-backdrop" id="csModalBackdrop"></div>
+    <div class="cs-modal-card">
+      <button type="button" class="cs-modal-close" id="csModalClose" aria-label="Close quick view">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <div class="cs-modal-media">
+        <img id="csModalImg" src="" alt="">
+      </div>
+      <div class="cs-modal-body">
+        <span class="cs-modal-tag">AURA GENZE · SIGNATURE SERIES</span>
+        <h3 class="cs-modal-title" id="csModalTitle">Urban Hooded Shell</h3>
+        <p class="cs-modal-price" id="csModalPrice">Rs. 8,999</p>
+        <p class="cs-modal-desc" id="csModalDesc"></p>
+        <div class="cs-modal-sizes" role="radiogroup" aria-label="Select size">
+          <button type="button" class="cs-size" data-size="S">S</button>
+          <button type="button" class="cs-size is-selected" data-size="M">M</button>
+          <button type="button" class="cs-size" data-size="L">L</button>
+          <button type="button" class="cs-size" data-size="XL">XL</button>
+        </div>
+        <button type="button" class="cs-add-btn" id="csAddToBag">
+          <span>ADD TO BAG</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="script.js"></script>
 </body>
 </html>

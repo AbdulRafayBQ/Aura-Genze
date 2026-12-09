@@ -1,303 +1,462 @@
-/* ==========================================================
-   AURA GENZE — Hero
-   1) Background video playlist (crossfade)
-   2) Jacket carousel: scroll / drag / keys se jackets ghoomte hain
-      - center = front view, aas-paas = side view (3D turn)
-      - spring + overshoot, pendulum sway, idle float, mouse tilt
-      - har jacket ke saath aura color badalta hai
-   ========================================================== */
 (() => {
-  'use strict';
-
-  /* ---------- DATA ---------- */
-  // type: jacket | shirt | hoodie   — file = assets/images/<file>_front.png (820x820, transparent PNG)
-  const JACKETS = [
-    { id: 'burgundy',   type: 'jacket', file: 'leather_jacket_burgundy',   name: 'Burgundy Biker Jacket', color: '#ff2d55' },
-    { id: 'tan',        type: 'jacket', file: 'leather_jacket_tan',        name: 'Tan Biker Jacket',      color: '#ff9a2e' },
-    // --- shirts / hoodies: PNG images assets/images/ mein daalo, phir neeche wali lines uncomment karo ---
-    // { id: 'cream_shirt', type: 'shirt',  file: 'shirt_cream',  name: 'Cream Shirt Jacket', color: '#ffb3a7' },
-    { id: 'navy',       type: 'jacket', file: 'leather_jacket_navy',       name: 'Navy Biker Jacket',     color: '#3d7bff' },
-    // { id: 'grey_hoodie', type: 'hoodie', file: 'hoodie_grey',  name: 'Zip Hoodie Jacket',  color: '#8fa3ff' },
-    { id: 'dark_brown', type: 'jacket', file: 'leather_jacket_dark_brown', name: 'Espresso Biker Jacket', color: '#ff6a3d' },
-    { id: 'black',      type: 'jacket', file: 'leather_jacket_black',      name: 'Noir Biker Jacket',     color: '#a78bfa' }
+  /* Front view only. Stands stay fixed in their niches; only the jacket on each stand changes. */
+  const PIECES = [
+    { name: "Iconic Biker",            key: "leather-black", hs: 1,     ar: 0.818 },
+    { name: "Brown Shearling Aviator", key: "leather-brown", hs: 0.887, ar: 0.927 },
+    { name: "Essential Hoodie",        key: "hoodie-black",  hs: 0.98,  ar: 0.821 },
+    { name: "Urban Hoodie",            key: "hoodie-zip",    hs: 1,     ar: 0.807 }
   ];
-  const N = JACKETS.length;
-  const IMG_DIR = 'assets/images/';
+  const N = PIECES.length;
 
-  /* ---------- HELPERS ---------- */
-  const $ = (s, r = document) => r.querySelector(s);
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* geometry in pixels of the 1561×792 showroom image (cropped at y=215) */
+  const IW = 1561, IH = 792, Y0 = 215;
+  const SLOT = {
+    "-2": { x: 224,  h: 238, w: 188, hem: 646, shelf: 666, lab: 700 },
+    "-1": { x: 466,  h: 204, w: 166, hem: 634, shelf: 654, lab: 685 },
+    "0":  { x: 776,  h: 322, w: 262, hem: 656, shelf: 668, lab: 698 },
+    "1":  { x: 1086, h: 204, w: 160, hem: 634, shelf: 654, lab: 685 },
+    "2":  { x: 1328, h: 238, w: 196, hem: 646, shelf: 666, lab: 700 }
+  };
+  const ORDER = [0, -1, 1, -2, 2];                     // change order: centre first
 
-  const hero = $('#hero');
-  const stage = $('.stage');
-  const carousel = $('#carousel');
-  const auraWord = $('.aura-word');
+  const $ = s => document.querySelector(s);
+  const hero = $("#hero"), box = $("#box"), itemsEl = $("#items"), slotsEl = $("#slots"), countEl = $("#count");
+  const chip = $("#chip"), chipText = $("#chipText");
+  const mod = (a, n) => ((a % n) + n) % n;
+  const px = x => (x / IW * 100) + "%";
+  const py = y => ((y - Y0) / IH * 100) + "%";
+  const ch = h => (h / IH * 100) + "cqh";
+  let stretch = 1;
 
-  /* ==========================================================
-     1) VIDEO PLAYLIST
-     ========================================================== */
-  const vids = [...document.querySelectorAll('.bg video')];
-  let cur = -1;
+  /* ---------- build ---------- */
+  /* 7 jackets live on a belt: offsets -3..3. Offsets ±3 wait off-screen (invisible) so they can slide in.
+     Stands + VIEW buttons stay fixed in their niches; the jackets slide sideways between them. */
+  const OFFS = [-3, -2, -1, 0, 1, 2, 3];
+  const geo = s => {
+    if (Math.abs(s) <= 2) return SLOT[s];
+    const e = SLOT[s > 0 ? 2 : -2], q = SLOT[s > 0 ? 1 : -1];
+    return { ...e, x: e.x + (e.x - q.x) };               // extrapolate one step beyond the edge
+  };
+  const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
-  function playVideo(i) {
-    const v = vids[i];
-    v.currentTime = 0;
-    v.classList.remove('is-on');
-    void v.offsetWidth;
-    v.classList.add('is-on');
-    const p = v.play();
-    if (p && p.catch) p.catch(() => {});
-    vids.forEach((o, k) => {
-      if (k !== i) {
-        o.classList.remove('is-on');
-        setTimeout(() => { if (!o.classList.contains('is-on')) o.pause(); }, 1400);
+  const belt = OFFS.map(s => {
+    const jk = document.createElement("div"); jk.className = "jk";
+    jk.innerHTML = `<div class="jb"><img alt="" draggable="false"></div>`;
+    const el = { s, jk, img: jk.querySelector("img"), p: null };
+    jk.addEventListener("click", () => { if (el.s === 0) location.hash = "#shop"; else if (Math.abs(el.s) <= 2) go(el.s); });
+    itemsEl.appendChild(jk);
+    return el;
+  });
+
+  const slots = ORDER.map(s => {
+    const c = SLOT[s];
+    const st = document.createElement("div"); st.className = "st"; st.innerHTML = "<i></i><b></b>";
+    if (s !== 0) {                                       // fixed stand (centre uses the podium)
+      const len = c.shelf - (c.hem - c.h * 0.55);
+      st.style.left = px(c.x); st.style.top = py(c.shelf - len); st.style.height = ch(len);
+      itemsEl.appendChild(st);
+    }
+    if (s !== 0) return null;                            // VIEW button only on the front (centre) jacket
+    const lab = document.createElement("div"); lab.className = "slot";
+    lab.innerHTML = `<button type="button" class="view"><span>VIEW</span>${ARROW}</button>`;
+    lab.style.left = px(c.x); lab.style.top = py(c.lab);
+    lab.querySelector("button").addEventListener("click", () => { location.hash = "#shop"; });
+    slotsEl.appendChild(lab);
+    return { s, lab, btn: lab.querySelector("button") };
+  }).filter(Boolean);
+
+  function place(el, s) {                                // move a jacket to belt offset s
+    const c = geo(s), p = el.p;
+    const h = Math.min(c.h * p.hs, c.w * stretch / p.ar), w = h * p.ar;
+    el.s = s;
+    el.jk.style.left = px(c.x); el.jk.style.top = py(c.hem);
+    el.jk.style.height = ch(h); el.jk.style.width = ch(w);
+    el.jk.classList.toggle("c", s === 0);
+    el.jk.classList.toggle("off", Math.abs(s) > 2);
+    el.jk.setAttribute("aria-label", p.name);
+  }
+  function setPiece(el, p) { el.p = p; el.img.src = `assets/p-${p.key}.webp`; el.img.alt = p.name; }
+  const jump = (el, s, p) => {                           // reposition with no transition
+    el.jk.classList.add("nt"); if (p) setPiece(el, p); place(el, s); void el.jk.offsetWidth; el.jk.classList.remove("nt");
+  };
+  const measure = () => { stretch = (box.clientWidth / box.clientHeight) / (IW / IH); belt.forEach(el => el.p && jump(el, el.s)); };
+  addEventListener("resize", measure);
+
+  /* ---------- slide ---------- */
+  let cur = 1, busy = false;
+  const SLIDE = 560;
+  function labels() {
+    slots.forEach(sl => {
+      const p = PIECES[mod(cur + sl.s, N)];
+      sl.btn.setAttribute("aria-label", `View ${p.name}`);
+    });
+    chipText.textContent = PIECES[mod(cur, N)].name.toUpperCase();
+    nums.forEach((b, i) => b.setAttribute("aria-current", i === mod(cur, N) ? "true" : "false"));
+  }
+  function init() {
+    belt.forEach(el => { setPiece(el, PIECES[mod(cur + el.s, N)]); });
+    measure(); belt.forEach(el => jump(el, el.s)); labels();
+  }
+  function step(d) {                                     // d = +1: belt moves left (next), -1: right (prev)
+    cur += d;
+    slots.forEach(sl => sl.lab.style.opacity = 0); chip.style.opacity = 0;
+    belt.forEach(el => {
+      const ns = el.s - d;
+      if (ns < -3 || ns > 3) { const w = ns + (ns < 0 ? 7 : -7); jump(el, w, PIECES[mod(cur + w, N)]); }
+      else place(el, ns);
+    });
+    setTimeout(() => { labels(); slots.forEach(sl => sl.lab.style.opacity = 1); chip.style.opacity = 1; }, SLIDE * 0.55);
+  }
+  const nums = PIECES.map((p, i) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.textContent = String(i + 1).padStart(2, "0"); b.setAttribute("aria-label", `Show ${p.name}`);
+    b.onclick = () => { let r = i - mod(cur, N); if (r > N / 2) r -= N; if (r < -N / 2) r += N; if (r) go(r); };
+    li.appendChild(b); countEl.appendChild(li); return b;
+  });
+
+  let lastAct = performance.now();
+  function go(n) {
+    lastAct = performance.now();
+    if (busy || !n) return;
+    busy = true;
+    let left = Math.abs(n); const d = Math.sign(n);
+    (function run() { step(d); if (--left > 0) setTimeout(run, SLIDE); else setTimeout(() => busy = false, SLIDE); })();
+  }
+
+  /* ---------- input ---------- */
+  $("#prev").onclick = () => go(-1);
+  $("#next").onclick = () => go(1);
+  addEventListener("keydown", e => {
+    if (window.scrollY > hero.offsetHeight * 0.5) return;
+    if (e.key === "ArrowRight") go(1);
+    if (e.key === "ArrowLeft") go(-1);
+  });
+  addEventListener("wheel", e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 25) go(e.deltaX > 0 ? 1 : -1); }, { passive: true });
+  let sx = null, sy = 0;
+  $("#room").addEventListener("pointerdown", e => { if (e.target.closest("a,button,.slot,.jk")) return; sx = e.clientX; sy = e.clientY; });
+  addEventListener("pointerup", e => { if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) go(dx < 0 ? 1 : -1); });
+  addEventListener("pointercancel", () => sx = null);
+
+  const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if (!reduce) setInterval(() => { if (!document.hidden && performance.now() - lastAct > 6500) { go(1); lastAct = performance.now() - 2500; } }, 1000);
+
+  const menuBtn = $("#menuBtn");
+  menuBtn.onclick = () => { const o = hero.classList.toggle("menu-open"); menuBtn.setAttribute("aria-expanded", o); };
+  $("#drawer").onclick = () => { hero.classList.remove("menu-open"); menuBtn.setAttribute("aria-expanded", "false"); };
+
+  init();
+})();
+
+/* ==========================================================================
+   COLLECTION SHOWCASE MODULE (Interactive Floating Jackets & Model Slide)
+   ========================================================================== */
+(() => {
+  const COLLECTION = [
+    {
+      name: "Apex Varsity Bomber",
+      price: "Rs. 9,499",
+      desc: "Heavyweight wool-blend body with chenille crest embroidery, striped rib-knit trim, and snap storm placket.",
+      model: "assets/col-model-1.png",
+      jacket: "assets/col-jacket-1.png",
+      delay: "-0.4s"
+    },
+    {
+      name: "Sandstone Harrington",
+      price: "Rs. 7,999",
+      desc: "Structured brushed cotton twill with tailored spread collar, metal chest emblem, and smooth zip closure.",
+      model: "assets/col-model-2.png",
+      jacket: "assets/col-jacket-2.png",
+      delay: "-1.9s"
+    },
+    {
+      name: "Alpine Matte Puffer",
+      price: "Rs. 10,499",
+      desc: "High-loft insulated baffle chambers with detachable storm hood and matte weather-resistant shell.",
+      model: "assets/col-model-3.png",
+      jacket: "assets/col-jacket-3.png",
+      delay: "-3.2s"
+    },
+    {
+      name: "Urban Hooded Shell",
+      price: "Rs. 8,999",
+      desc: "Signature matte black technical shell featuring layered scuba hood, utility chest pocket, and ribbed cuffs.",
+      model: "assets/col-model-4.png",
+      jacket: "assets/col-jacket-4.png",
+      delay: "-1.1s"
+    },
+    {
+      name: "Aura Apex Windbreaker",
+      price: "Rs. 8,499",
+      desc: "Architectural storm-grey and obsidian colorblock shell engineered with breathable mesh lining.",
+      model: "assets/col-model-5.png",
+      jacket: "assets/col-jacket-5.png",
+      delay: "-2.7s"
+    },
+    {
+      name: "Obsidian Field Jacket",
+      price: "Rs. 9,299",
+      desc: "Tailored stand-collar silhouette with tonal Aura crest, concealed placket, and articulated sleeves.",
+      model: "assets/col-model-6.png",
+      jacket: "assets/col-jacket-6.png",
+      delay: "-4.1s"
+    }
+  ];
+
+  const section = document.getElementById("collections");
+  if (!section) return;
+
+  const rackLeft = document.getElementById("csRackLeft");
+  const rackRight = document.getElementById("csRackRight");
+  const centerEl = document.getElementById("csCenter");
+  const viewport = document.getElementById("csModelViewport");
+  const pill = document.getElementById("csPill");
+  const pillName = document.getElementById("csPillName");
+  const pillPrice = document.getElementById("csPillPrice");
+  const pillBtn = document.getElementById("csPillBtn");
+  const curEl = document.getElementById("csCur");
+  const prevBtn = document.getElementById("csPrev");
+  const nextBtn = document.getElementById("csNext");
+  const scrollCue = document.getElementById("csScrollCue");
+
+  const modal = document.getElementById("csModal");
+  const modalBackdrop = document.getElementById("csModalBackdrop");
+  const modalClose = document.getElementById("csModalClose");
+  const modalImg = document.getElementById("csModalImg");
+  const modalTitle = document.getElementById("csModalTitle");
+  const modalPrice = document.getElementById("csModalPrice");
+  const modalDesc = document.getElementById("csModalDesc");
+  const addToBagBtn = document.getElementById("csAddToBag");
+  const cartBadge = document.querySelector(".nav .badge");
+
+  const total = COLLECTION.length;
+  let activeIndex = 3; // Default: Urban Hooded Shell (matches reference composition)
+  let currentLayer = null;
+  let pillTimer = null;
+  let slideTimer = null;
+  let cartCount = 0;
+
+  // Preload all model & jacket images for instant zero-flicker swaps
+  COLLECTION.forEach(item => {
+    const m = new Image(); m.src = item.model;
+    const j = new Image(); j.src = item.jacket;
+  });
+
+  // Build 3 left + 3 right jacket cards
+  const cards = COLLECTION.map((item, idx) => {
+    const slot = document.createElement("div");
+    slot.className = "cs-j-slot";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cs-j-card";
+    btn.setAttribute("aria-label", `Preview model wearing ${item.name}, ${item.price}`);
+    btn.setAttribute("aria-pressed", idx === activeIndex ? "true" : "false");
+    btn.style.setProperty("--float-delay", item.delay);
+
+    btn.innerHTML = `
+      <span class="cs-j-tooltip" aria-hidden="true"><b>${item.name}</b><span>Try On</span></span>
+      <span class="cs-j-shadow" aria-hidden="true"></span>
+      <span class="cs-j-float">
+        <span class="cs-j-visual">
+          <img src="${item.jacket}" alt="${item.name}" draggable="false">
+        </span>
+      </span>
+      <span class="cs-j-active-dot" aria-hidden="true">WEARING</span>
+    `;
+
+    btn.addEventListener("click", () => {
+      if (idx === activeIndex) return;
+      const dir = idx > activeIndex ? 1 : -1;
+      selectPiece(idx, dir);
+    });
+
+    slot.appendChild(btn);
+    if (idx < 3) rackLeft.appendChild(slot);
+    else rackRight.appendChild(slot);
+    return btn;
+  });
+
+  function createModelLayer(item) {
+    const layer = document.createElement("div");
+    layer.className = "cs-model-layer";
+    const img = document.createElement("img");
+    img.src = item.model;
+    img.alt = `Model wearing ${item.name}`;
+    img.draggable = false;
+    layer.appendChild(img);
+    return layer;
+  }
+
+  function updateUI(idx, animatePill) {
+    const item = COLLECTION[idx];
+    cards.forEach((btn, i) => {
+      const isAct = i === idx;
+      btn.classList.toggle("is-active", isAct);
+      btn.setAttribute("aria-pressed", isAct ? "true" : "false");
+    });
+
+    curEl.textContent = String(idx + 1).padStart(2, "0");
+
+    if (!animatePill) {
+      pillName.textContent = item.name;
+      pillPrice.textContent = item.price;
+      return;
+    }
+
+    clearTimeout(pillTimer);
+    pill.classList.add("is-updating");
+    pillTimer = setTimeout(() => {
+      pillName.textContent = item.name;
+      pillPrice.textContent = item.price;
+      pill.classList.remove("is-updating");
+    }, 180);
+  }
+
+  function selectPiece(nextIdx, dir) {
+    const wrapped = ((nextIdx % total) + total) % total;
+    if (wrapped === activeIndex && currentLayer) return;
+
+    const item = COLLECTION[wrapped];
+    const prevLayer = currentLayer;
+
+    viewport.style.setProperty("--dir", String(dir));
+    centerEl.classList.add("is-sliding");
+    clearTimeout(slideTimer);
+    slideTimer = setTimeout(() => centerEl.classList.remove("is-sliding"), 520);
+
+    // Clean any previously leaving layers so rapid clicks stay crisp
+    viewport.querySelectorAll(".cs-model-layer.is-leave").forEach(el => el.remove());
+
+    if (prevLayer) {
+      prevLayer.classList.remove("is-enter");
+      prevLayer.classList.add("is-leave");
+      const removePrev = () => { if (prevLayer.parentNode) prevLayer.remove(); };
+      prevLayer.addEventListener("animationend", removePrev, { once: true });
+      setTimeout(removePrev, 560);
+    }
+
+    const nextLayer = createModelLayer(item);
+    nextLayer.classList.add("is-enter");
+    viewport.appendChild(nextLayer);
+    currentLayer = nextLayer;
+
+    activeIndex = wrapped;
+    updateUI(activeIndex, true);
+  }
+
+  // Initial mount without entry slide
+  currentLayer = createModelLayer(COLLECTION[activeIndex]);
+  viewport.appendChild(currentLayer);
+  updateUI(activeIndex, false);
+
+  // Prev / Next arrow buttons
+  prevBtn.addEventListener("click", () => selectPiece(activeIndex - 1, -1));
+  nextBtn.addEventListener("click", () => selectPiece(activeIndex + 1, 1));
+
+  // Scroll cue smoothly centers the section
+  scrollCue.addEventListener("click", e => {
+    e.preventDefault();
+    selectPiece(activeIndex + 1, 1);
+  });
+
+  // Keyboard arrows when collection section is in viewport
+  window.addEventListener("keydown", e => {
+    if (modal.classList.contains("is-open")) {
+      if (e.key === "Escape") closeModal();
+      return;
+    }
+    const rect = section.getBoundingClientRect();
+    const inView = rect.top < window.innerHeight * 0.55 && rect.bottom > window.innerHeight * 0.45;
+    if (!inView) return;
+    if (e.key === "ArrowRight") selectPiece(activeIndex + 1, 1);
+    if (e.key === "ArrowLeft") selectPiece(activeIndex - 1, -1);
+  });
+
+  // Touch swipe on center stage
+  let touchX = null, touchY = 0;
+  section.addEventListener("pointerdown", e => {
+    if (e.target.closest("button,a")) return;
+    touchX = e.clientX;
+    touchY = e.clientY;
+  });
+  window.addEventListener("pointerup", e => {
+    if (touchX === null) return;
+    const dx = e.clientX - touchX;
+    const dy = e.clientY - touchY;
+    touchX = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      selectPiece(activeIndex + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    }
+  });
+  window.addEventListener("pointercancel", () => { touchX = null; });
+
+  // Subtle GPU-damped studio mouse parallax
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+  if (!reduceMotion && finePointer) {
+    let targetX = 0, targetY = 0, curX = 0, curY = 0, rafId = null;
+    const tick = () => {
+      curX += (targetX - curX) * 0.08;
+      curY += (targetY - curY) * 0.08;
+      section.style.setProperty("--px", curX.toFixed(2) + "px");
+      section.style.setProperty("--py", curY.toFixed(2) + "px");
+      if (Math.abs(targetX - curX) > 0.05 || Math.abs(targetY - curY) > 0.05) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = null;
       }
-    });
-    cur = i;
-    const nx = vids[(i + 1) % vids.length];
-    nx.preload = 'auto';
-    try { nx.currentTime = 0; } catch (_) {}
-  }
-
-  vids.forEach((v, i) => {
-    let armed = false;
-    v.addEventListener('timeupdate', () => {
-      if (i !== cur || armed) return;
-      if (v.duration && v.duration - v.currentTime < 1.0) { armed = true; playVideo((i + 1) % vids.length); }
-    });
-    v.addEventListener('playing', () => { armed = false; });
-    v.addEventListener('ended', () => { if (i === cur) playVideo((i + 1) % vids.length); });
-  });
-  playVideo(0);
-  addEventListener('pointerdown', () => { if (vids[cur] && vids[cur].paused) vids[cur].play().catch(() => {}); }, { once: true });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && vids[cur]) vids[cur].play().catch(() => {}); });
-
-  /* ==========================================================
-     2) JACKET CAROUSEL
-     ========================================================== */
-  const items = JACKETS.map((j, i) => {
-    const el = document.createElement('div');
-    el.className = 'item';
-    el.setAttribute('role', 'img');
-    el.setAttribute('aria-label', j.name);
-    el.innerHTML =
-      '<div class="sway">' +
-      '<img class="front" alt="" draggable="false" src="' + IMG_DIR + j.file + '_front.png">' +
-      '</div>';
-    carousel.appendChild(el);
-    return {
-      i, j, el,
-      sway: el.firstChild,
-      front: el.querySelector('.front'),
-      th: 0, om: 0
     };
-  });
-
-  /* ----- layout ----- */
-  let H = 400, scrollPer = 400;
-
-  function measure() {
-    H = Math.min(innerHeight * 0.40, 410, innerWidth * 0.75);
-    stage.style.setProperty('--H', H + 'px');
-    scrollPer = clamp(innerHeight * 0.5, 280, 520);
-    hero.style.height = stage.offsetHeight + 'px';
-    items.forEach(it => {
-      it.front.style.width = H + 'px';
-      it.front.style.left = (-H / 2) + 'px';
-      it.front.style.transformOrigin = '50% 50%';
+    section.addEventListener("pointermove", e => {
+      const r = section.getBoundingClientRect();
+      const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      targetX = nx * -16;
+      targetY = ny * -10;
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    });
+    section.addEventListener("pointerleave", () => {
+      targetX = 0; targetY = 0;
+      if (!rafId) rafId = requestAnimationFrame(tick);
     });
   }
 
-  /* ----- state ----- */
-  let s = 0, sv = 0, target = 0;                 // slot position, velocity
-  let activeIdx = -1;
-  const t0 = performance.now();
-  const mouse = { nx: 0, tx: 0 };
-
-  let settled = 0;   // jis jacket par carousel abhi rukka hua hai
-  // instant jump: visual smoothness spring se aati hai, native smooth-scroll se nahi (wahi atakta tha)
-  const scrollToSlot = k => { settled = Math.round(k); target = settled; };
-
-  function setActive(i) {
-    if (i === activeIdx) return;
-    const first = activeIdx === -1;
-    activeIdx = i;
-    if (first) return;
-    // aura re-intro
-    auraWord.classList.remove('rs'); void auraWord.offsetWidth; auraWord.classList.add('rs');
+  // Quick-View Modal interactions
+  function openModal() {
+    const item = COLLECTION[activeIndex];
+    modalImg.src = item.jacket;
+    modalImg.alt = item.name;
+    modalTitle.textContent = item.name;
+    modalPrice.textContent = item.price;
+    modalDesc.textContent = item.desc;
+    addToBagBtn.querySelector("span").textContent = "ADD TO BAG";
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden", "false");
+  }
+  function closeModal() {
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
   }
 
-  /* ----- input: drag / momentum / keys / click ----- */
-  let drag = null, momentum = 0, lastMoved = 0, snapTimer = 0;
+  pill.addEventListener("click", openModal);
+  pillBtn.addEventListener("click", e => { e.stopPropagation(); openModal(); });
+  modalClose.addEventListener("click", closeModal);
+  modalBackdrop.addEventListener("click", closeModal);
 
-  addEventListener('pointermove', e => {
-    mouse.tx = (e.clientX / innerWidth - 0.5) * 2;
-    if (!drag) return;
-    const now = performance.now();
-    const dx = e.clientX - drag.lastX;
-    drag.lastX = e.clientX;
-    drag.moved += Math.abs(dx);
-    const dtm = Math.max(1, now - drag.lastT); drag.lastT = now;
-    drag.v = drag.v * 0.6 + (dx / dtm * 1000) * 0.4;
-    if (!drag.active && drag.moved > 6) {
-      drag.active = true;
-      carousel.classList.add('dragging');
-      try { carousel.setPointerCapture(drag.id); } catch (_) {}
-    }
-    if (drag.active) { target -= dx / (H * 0.46); queueSnap(); }
-  });
-  carousel.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    momentum = 0;
-    drag = { id: e.pointerId, lastX: e.clientX, lastT: performance.now(), moved: 0, v: 0, active: false };
-  });
-  addEventListener('pointerup', () => {
-    if (!drag) return;
-    if (drag.active) momentum = -drag.v / (H * 0.46);
-    lastMoved = drag.moved;
-    carousel.classList.remove('dragging');
-    drag = null;
-    queueSnap();
-  });
-  addEventListener('pointercancel', () => { drag = null; carousel.classList.remove('dragging'); });
-
-  items.forEach(it => it.el.addEventListener('click', () => {
-    if (lastMoved > 6) { lastMoved = 0; return; }
-    const d = wrap(it.i - s);
-    scrollToSlot(Math.round(s + d));
-  }));
-
-  addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') scrollToSlot(settled + 1);
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') scrollToSlot(settled - 1);
-    else return;
-    e.preventDefault();
-  });
-
-  // ruknay par snap — direction-aware: ek notch = agla/pichla jacket
-  function queueSnap() {
-    clearTimeout(snapTimer);
-    snapTimer = setTimeout(() => {
-      if (drag || Math.abs(momentum) > 0.02) return;
-      const dlt = target - settled;
-      let k = settled;
-      if (dlt > 0.04) k = Math.ceil(target - 0.18);
-      else if (dlt < -0.04) k = Math.floor(target + 0.18);
-      settled = k; target = k;
-    }, 110);
-  }
-
-  // wheel / trackpad / touch: infinite loop (page scroll nahi, carousel ghoomta hai)
-  addEventListener('wheel', e => {
-    e.preventDefault();
-    momentum = 0;
-    const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    target += clamp(d, -120, 120) / scrollPer;
-    queueSnap();
-  }, { passive: false });
-  let ty = null;
-  addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
-  addEventListener('touchmove', e => {
-    if (ty === null) return;
-    const y = e.touches[0].clientY;
-    target += (ty - y) / scrollPer * 1.6; ty = y;
-    queueSnap();
-  }, { passive: true });
-  addEventListener('touchend', () => { ty = null; queueSnap(); });
-
-  /* ----- colour blend (jackets ke beech continuous) ----- */
-  const RGB = JACKETS.map(j => [1, 3, 5].map(p => parseInt(j.color.slice(p, p + 2), 16)));
-  let lastCol = '';
-  function applyAura(p) {
-    const pos = ((p % N) + N) % N;
-    const i0 = Math.floor(pos), i1 = (i0 + 1) % N;
-    const f = smooth(0.05, 0.95, pos - i0);
-    const c = RGB[i0].map((v, k) => Math.round(v + (RGB[i1][k] - v) * f));
-    const col = 'rgb(' + c.join(',') + ')';
-    if (col !== lastCol) { lastCol = col; stage.style.setProperty('--aura', col); }
-  }
-
-  /* ----- helpers: loop distance ----- */
-  const wrap = d => { d = ((d + N / 2) % N + N) % N - N / 2; return d; };
-
-  /* ----- physics ----- */
-  const OMEGA = 9.5, ZETA = 0.82;         // slot spring (thoda overshoot)
-  const W0SQ = 26, DAMP = 3.2, GAIN = 0.1; // sway pendulum
-  let last = performance.now();
-
-  function frame(now) {
-    const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
-    last = now;
-    const t = now / 1000;
-
-    if (!drag && Math.abs(momentum) > 0.02) {
-      target += momentum * dt;
-      momentum *= Math.pow(0.05, dt);
-      queueSnap();
-    } else if (!drag) momentum = 0;
-
-    mouse.nx += (mouse.tx - mouse.nx) * Math.min(1, dt * 4);
-
-    const steps = 2, h = dt / steps;
-    const slotPx = H * 0.46;
-    const L = H * 0.5;
-
-    for (let k = 0; k < steps; k++) {
-      const a = OMEGA * OMEGA * (target - s) - 2 * ZETA * OMEGA * sv;   // slot accel
-      sv += a * h; s += sv * h;
-      const ax = -a * slotPx;                                           // px/s^2 (jackets ulta chalte hain)
-      items.forEach(it => {
-        let acc = -W0SQ * Math.sin(it.th) + (ax / L) * GAIN * Math.cos(it.th) - DAMP * it.om;
-        if (!reduce) acc += 0.04 * Math.sin(t * 0.9 + it.i * 1.7);
-        it.om += acc * h; it.th += it.om * h;
-      });
-    }
-
-    const introP = clamp((now - t0) / 1000 - 3.7, 0, 1.2);     // jackets aate hain headline ke baad
-    let nearest = 0, nd = 9;
-
-    items.forEach(it => {
-      const d = wrap(it.i - s);
-      const ad = Math.abs(d);
-      if (ad < nd) { nd = ad; nearest = it.i; }
-
-      if (ad > 1.6) { it.el.style.display = 'none'; return; }
-      it.el.style.display = '';
-
-      // position: |d|<=1 par linear, uske baad compress
-      const x = Math.sign(d) * (ad <= 1 ? ad * slotPx : slotPx + (ad - 1) * slotPx * 0.5);
-
-      // sab FRONT view mein; right wala right ki taraf, left wala left ki taraf face karta hai (bahar ki taraf)
-      const yaw = clamp(d, -1.6, 1.6) * 26 + mouse.nx * 4 * (1 - smooth(0, 0.8, ad));
-      it.front.style.transform = 'perspective(' + (H * 2.6) + 'px) rotateY(' + yaw.toFixed(2) + 'deg)';
-
-      // depth
-      const sc = 1 - 0.17 * smooth(0, 1, ad) - 0.08 * smooth(1, 2, ad);
-      const vis = 1 - smooth(1.05, 1.45, ad);
-      const dim = 1 - 0.34 * smooth(0.15, 1, ad);
-      const float = reduce ? 0 : Math.sin(t * 1.25 + it.i * 0.9) * 2 * (1 - clamp(ad, 0, 1) * 0.5);
-      const ip = clamp(introP - 0.1 * Math.abs(d), 0, 1);
-      const drop = Math.pow(1 - ip, 3) * -60;
-      const ang = 0.06 * Math.tanh(it.th / 0.06);
-
-      it.el.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + (float + drop + (1 - sc) * H * 0.04).toFixed(2) + 'px,0)';
-      it.el.style.opacity = (vis * (1 - Math.pow(1 - ip, 3))).toFixed(3);
-      it.sway.style.filter = 'drop-shadow(0 28px 26px rgba(0,0,0,.6)) brightness(' + dim.toFixed(3) + ')';
-      it.el.style.zIndex = String(100 - Math.round(ad * 20));
-      it.sway.style.transform = 'rotate(' + ang.toFixed(4) + 'rad) scale(' + sc.toFixed(3) + ')';
+  modal.querySelectorAll(".cs-size").forEach(btn => {
+    btn.addEventListener("click", () => {
+      modal.querySelectorAll(".cs-size").forEach(s => s.classList.remove("is-selected"));
+      btn.classList.add("is-selected");
     });
+  });
 
-    applyAura(s);
-    setActive(nearest);
-    requestAnimationFrame(frame);
-  }
-
-  /* ----- init ----- */
-  measure();
-  applyAura(s);
-  addEventListener('resize', measure);
-  addEventListener('load', measure);
-  requestAnimationFrame(t => { last = t; frame(t); });
+  addToBagBtn.addEventListener("click", () => {
+    cartCount += 1;
+    if (cartBadge) {
+      cartBadge.textContent = String(cartCount);
+      cartBadge.parentElement?.setAttribute("aria-label", `Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`);
+    }
+    addToBagBtn.querySelector("span").textContent = "ADDED TO BAG ✓";
+    setTimeout(closeModal, 650);
+  });
 })();
