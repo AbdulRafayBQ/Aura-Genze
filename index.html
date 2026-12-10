@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,6 +25,7 @@
       <div class="slots" id="slots"></div>
       <a class="chip" id="chip" href="#shop"><span id="chipText">BROWN SHEARLING AVIATOR</span></a>
     </div>
+    <div class="room-fade" aria-hidden="true"></div>
 
     <button class="arrow prev" id="prev" aria-label="Previous piece"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
     <button class="arrow next" id="next" aria-label="Next piece"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -63,109 +64,371 @@
 
 <!-- ===== Collection Showcase Section (Interactive Model & Floating Jackets) ===== -->
 <main id="shop">
-  <section class="collection-stage" id="collections" aria-label="Premium Jackets Interactive Showcase">
-    <!-- Studio Background Layers -->
-    <div class="cs-bg" aria-hidden="true">
-      <div class="cs-studio-photo"></div>
-      <div class="cs-arches">
-        <span class="cs-arch a1"></span>
-        <span class="cs-arch a2"></span>
-        <span class="cs-arch a3"></span>
-      </div>
-      <div class="cs-floor"></div>
-      <div class="cs-vignette"></div>
-    </div>
+  <!-- ===== Shop by Category (hanging-rack, real store physics) ===== -->
+  <section class="shopcat" id="shopcat" aria-label="Shop by category">
+    <div class="shopcat-bg" aria-hidden="true"></div>
+    <svg class="sc-defs" aria-hidden="true" width="0" height="0" style="position:absolute">
+      <defs>
+        <linearGradient id="scRodGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#5d5a56"/>
+          <stop offset="18%" stop-color="#b8b3ac"/>
+          <stop offset="34%" stop-color="#484542"/>
+          <stop offset="68%" stop-color="#181615"/>
+          <stop offset="90%" stop-color="#0a0908"/>
+          <stop offset="100%" stop-color="#35322e"/>
+        </linearGradient>
+        <radialGradient id="scCapGrad" cx="32%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#c2bdb6"/>
+          <stop offset="32%" stop-color="#474440"/>
+          <stop offset="72%" stop-color="#171514"/>
+          <stop offset="100%" stop-color="#070606"/>
+        </radialGradient>
+        <filter id="scRodShadow" x="-6%" y="-60%" width="112%" height="260%">
+          <feDropShadow dx="0" dy="4" stdDeviation="3.2" flood-color="#171410" flood-opacity="0.26"/>
+        </filter>
+        <linearGradient id="scWoodGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#e3a863"/>
+          <stop offset="35%" stop-color="#c6823e"/>
+          <stop offset="78%" stop-color="#9b5c24"/>
+          <stop offset="100%" stop-color="#703e14"/>
+        </linearGradient>
+        <linearGradient id="scWoodSide" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#9e6028"/>
+          <stop offset="50%" stop-color="#d89a56"/>
+          <stop offset="100%" stop-color="#8c501c"/>
+        </linearGradient>
+        <linearGradient id="scChromeGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#e9e7e4"/>
+          <stop offset="45%" stop-color="#9e9b96"/>
+          <stop offset="100%" stop-color="#4e4b47"/>
+        </linearGradient>
+      </defs>
+    </svg>
 
-    <!-- Editorial Header & Framing -->
-    <div class="cs-editorial-left">
-      <div class="cs-eyebrow">
-        <span>EXPLORE THE COLLECTION</span>
-        <i aria-hidden="true"></i>
-      </div>
-      <h2 class="cs-title">Premium<br>Jackets</h2>
-    </div>
+    <header class="shopcat-head">
+      <p class="shopcat-eyebrow"><i></i><span>Shop by Category</span><i></i></p>
+      <h2 class="shopcat-title">Find Your Style</h2>
+      <p class="shopcat-sub">Explore our categories and build your perfect look.</p>
+    </header>
 
-    <div class="cs-editorial-right" aria-hidden="true">
-      <span>Wear the Attitude.</span>
-      <i></i>
-    </div>
+    <div class="shopcat-grid" id="shopcatGrid">
 
-    <!-- Main Interactive Stage -->
-    <div class="cs-stage" id="csStage">
-      <!-- Left Floating Jackets (3 slots) -->
-      <div class="cs-rack cs-rack-left" id="csRackLeft" role="group" aria-label="Left jacket selection"></div>
-
-      <!-- Center Model Pedestal -->
-      <div class="cs-center" id="csCenter">
-        <div class="cs-model-shadow" id="csModelShadow" aria-hidden="true"></div>
-        <div class="cs-model-viewport" id="csModelViewport" aria-live="polite">
-          <!-- Model layers managed dynamically for smooth side-slide transitions -->
-        </div>
-
-        <!-- Floating Glass Product Pill -->
-        <div class="cs-pill" id="csPill">
-          <div class="cs-pill-meta">
-            <span class="cs-pill-name" id="csPillName">Urban Hooded Shell</span>
-            <span class="cs-pill-price" id="csPillPrice">Rs. 8,999</span>
+      <div class="sc-cat" data-cat="jackets">
+        <div class="sc-rack" tabindex="0" aria-label="Jackets rack — browse 4 styles">
+          <div class="sc-glow" aria-hidden="true"></div>
+          <div class="sc-rail-3d" aria-hidden="true">
+            <svg class="sc-rail-svg" viewBox="0 0 320 44" preserveAspectRatio="xMidYMid meet">
+              <g filter="url(#scRodShadow)">
+                <polygon points="22,8.2 298,25.8 298,32.2 22,16.8" fill="url(#scRodGrad)"/>
+                <line x1="24" y1="9.7" x2="296" y2="26.8" stroke="rgba(255,255,255,.52)" stroke-width="1.05" stroke-linecap="round"/>
+                <ellipse cx="21" cy="12.5" rx="6.4" ry="6.5" fill="url(#scCapGrad)" stroke="rgba(255,255,255,.16)" stroke-width="0.6"/>
+                <ellipse cx="299" cy="29" rx="4.9" ry="5.1" fill="url(#scCapGrad)" stroke="rgba(255,255,255,.14)" stroke-width="0.6"/>
+              </g>
+            </svg>
           </div>
-          <button type="button" class="cs-pill-btn" id="csPillBtn" aria-label="View jacket details">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </button>
+          <div class="sc-items">
+            <button type="button" class="sc-item" data-kind="jacket" aria-label="Bomber Jacket (1 of 4)"><img src="assets/Catagory%20thubnail%20cloths/jackets/jacket_1.png?v=5" alt="Black Bomber Jacket" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="jacket" aria-label="Field Jacket (2 of 4)"><img src="assets/Catagory%20thubnail%20cloths/jackets/jacket_3.png?v=5" alt="Olive Field Jacket" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="jacket" aria-label="Puffer Jacket (3 of 4)"><img src="assets/Catagory%20thubnail%20cloths/jackets/jacket_4.png?v=5" alt="Cream Puffer Jacket" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="jacket" aria-label="Leather Jacket (4 of 4)"><img src="assets/Catagory%20thubnail%20cloths/jackets/jacket_2.png?v=5" alt="Black Leather Jacket" draggable="false"></button>
+          </div>
+          <div class="sc-floor" aria-hidden="true"></div>
+        </div>
+        <div class="sc-dots" aria-hidden="true"></div>
+        <a class="sc-label" href="#collections">
+          <span class="sc-label-text">Jackets</span>
+          <span class="sc-label-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+      </div>
+
+      <div class="sc-cat" data-cat="hoodies">
+        <div class="sc-rack" tabindex="0" aria-label="Hoodies rack — browse 4 styles">
+          <div class="sc-glow" aria-hidden="true"></div>
+          <div class="sc-rail-3d" aria-hidden="true">
+            <svg class="sc-rail-svg" viewBox="0 0 320 44" preserveAspectRatio="xMidYMid meet">
+              <g filter="url(#scRodShadow)">
+                <polygon points="22,8.2 298,25.8 298,32.2 22,16.8" fill="url(#scRodGrad)"/>
+                <line x1="24" y1="9.7" x2="296" y2="26.8" stroke="rgba(255,255,255,.52)" stroke-width="1.05" stroke-linecap="round"/>
+                <ellipse cx="21" cy="12.5" rx="6.4" ry="6.5" fill="url(#scCapGrad)" stroke="rgba(255,255,255,.16)" stroke-width="0.6"/>
+                <ellipse cx="299" cy="29" rx="4.9" ry="5.1" fill="url(#scCapGrad)" stroke="rgba(255,255,255,.14)" stroke-width="0.6"/>
+              </g>
+            </svg>
+          </div>
+          <div class="sc-items">
+            <button type="button" class="sc-item" data-kind="hoodie" aria-label="Cream Hoodie (1 of 4)"><img src="assets/Catagory%20thubnail%20cloths/hoodies/hoodie_4.png?v=5" alt="Cream Fleece Hoodie" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="hoodie" aria-label="Obsidian Hoodie (2 of 4)"><img src="assets/Catagory%20thubnail%20cloths/hoodies/hoodie_1.png?v=5" alt="Black Heavyweight Hoodie" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="hoodie" aria-label="Olive Hoodie (3 of 4)"><img src="assets/Catagory%20thubnail%20cloths/hoodies/hoodie_3.png?v=5" alt="Olive Heavyweight Hoodie" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="hoodie" aria-label="Heather Grey Hoodie (4 of 4)"><img src="assets/Catagory%20thubnail%20cloths/hoodies/hoodie_2.png?v=5" alt="Heather Grey Hoodie" draggable="false"></button>
+          </div>
+          <div class="sc-floor" aria-hidden="true"></div>
+        </div>
+        <div class="sc-dots" aria-hidden="true"></div>
+        <a class="sc-label" href="#hoodies">
+          <span class="sc-label-text">Hoodies</span>
+          <span class="sc-label-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+      </div>
+
+      <div class="sc-cat" data-cat="shirts">
+        <div class="sc-rack" tabindex="0" aria-label="Shirts rack — browse 4 styles">
+          <div class="sc-glow" aria-hidden="true"></div>
+          <div class="sc-rail-3d" aria-hidden="true">
+            <svg class="sc-rail-svg" viewBox="0 0 320 44" preserveAspectRatio="xMidYMid meet">
+              <g filter="url(#scRodShadow)">
+                <polygon points="22,8.2 298,25.8 298,32.2 22,16.8" fill="url(#scRodGrad)"/>
+                <line x1="24" y1="9.7" x2="296" y2="26.8" stroke="rgba(255,255,255,.52)" stroke-width="1.05" stroke-linecap="round"/>
+                <ellipse cx="21" cy="12.5" rx="6.4" ry="6.5" fill="url(#scCapGrad)" stroke="rgba(255,255,255,.16)" stroke-width="0.6"/>
+                <ellipse cx="299" cy="29" rx="4.9" ry="5.1" fill="url(#scCapGrad)" stroke="rgba(255,255,255,.14)" stroke-width="0.6"/>
+              </g>
+            </svg>
+          </div>
+          <div class="sc-items">
+            <button type="button" class="sc-item" data-kind="shirt" aria-label="White Oxford Shirt (1 of 4)"><img src="assets/Catagory%20thubnail%20cloths/shirts/shirt_2.png?v=5" alt="White Oxford Shirt" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="shirt" aria-label="Black Poplin Shirt (2 of 4)"><img src="assets/Catagory%20thubnail%20cloths/shirts/shirt_1.png?v=5" alt="Black Poplin Shirt" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="shirt" aria-label="Sand Twill Shirt (3 of 4)"><img src="assets/Catagory%20thubnail%20cloths/shirts/shirt_3.png?v=5" alt="Beige Twill Shirt" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="shirt" aria-label="Charcoal Flannel Shirt (4 of 4)"><img src="assets/Catagory%20thubnail%20cloths/shirts/shirt_4.png?v=5" alt="Charcoal Flannel Shirt" draggable="false"></button>
+          </div>
+          <div class="sc-floor" aria-hidden="true"></div>
+        </div>
+        <div class="sc-dots" aria-hidden="true"></div>
+        <a class="sc-label" href="#shirts">
+          <span class="sc-label-text">Shirts</span>
+          <span class="sc-label-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+      </div>
+
+      <div class="sc-cat" data-cat="trousers">
+        <div class="sc-rack" tabindex="0" aria-label="Trousers rack — browse 4 styles">
+          <div class="sc-glow" aria-hidden="true"></div>
+          <div class="sc-rail-3d" aria-hidden="true">
+            <svg class="sc-rail-svg" viewBox="0 0 320 44" preserveAspectRatio="xMidYMid meet">
+              <g filter="url(#scRodShadow)">
+                <polygon points="22,8.2 298,25.8 298,32.2 22,16.8" fill="url(#scRodGrad)"/>
+                <line x1="24" y1="9.7" x2="296" y2="26.8" stroke="rgba(255,255,255,.52)" stroke-width="1.05" stroke-linecap="round"/>
+                <ellipse cx="21" cy="12.5" rx="6.4" ry="6.5" fill="url(#scCapGrad)" stroke="rgba(255,255,255,.16)" stroke-width="0.6"/>
+                <ellipse cx="299" cy="29" rx="4.9" ry="5.1" fill="url(#scCapGrad)" stroke="rgba(255,255,255,.14)" stroke-width="0.6"/>
+              </g>
+            </svg>
+          </div>
+          <div class="sc-items">
+            <button type="button" class="sc-item" data-kind="trouser" aria-label="Black Cargo Trousers (1 of 4)"><img src="assets/Catagory%20thubnail%20cloths/trousers/trouser_1.png?v=5" alt="Black Cargo Trousers" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="trouser" aria-label="Heather Fleece Joggers (2 of 4)"><img src="assets/Catagory%20thubnail%20cloths/trousers/trouser_4.png?v=5" alt="Grey Fleece Trousers" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="trouser" aria-label="Charcoal Denim Trousers (3 of 4)"><img src="assets/Catagory%20thubnail%20cloths/trousers/trouser_3.png?v=5" alt="Charcoal Straight Trousers" draggable="false"></button>
+            <button type="button" class="sc-item" data-kind="trouser" aria-label="Khaki Cargo Trousers (4 of 4)"><img src="assets/Catagory%20thubnail%20cloths/trousers/trouser_2.png?v=5" alt="Beige Cargo Trousers" draggable="false"></button>
+          </div>
+          <div class="sc-floor" aria-hidden="true"></div>
+        </div>
+        <div class="sc-dots" aria-hidden="true"></div>
+        <a class="sc-label" href="#trousers">
+          <span class="sc-label-text">Trousers</span>
+          <span class="sc-label-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="cx" id="collections" aria-label="Premium Jackets showcase">
+    <div class="cx-bg" aria-hidden="true"><div class="cx-glow"></div><div class="cx-floor"></div></div>
+
+    <header class="cx-head">
+      <p class="cx-eyebrow"><span>Explore the collection</span><i aria-hidden="true"></i></p>
+      <h2 class="cx-title"><span><b>Premium</b></span> <span><b>Jackets</b></span></h2>
+    </header>
+    <p class="cx-tag" aria-hidden="true"><span>Wear the Attitude.</span><i></i></p>
+
+    <div class="cx-stage" id="cxStage">
+      <span class="cx-arch out" aria-hidden="true"></span>
+      <span class="cx-arch" aria-hidden="true"></span>
+      <span class="cx-arch in" aria-hidden="true"></span>
+      <div class="cx-model" id="cxModel" aria-live="polite"></div>
+    </div>
+
+    <div class="cx-pill" id="cxPill">
+      <div class="cx-pill-meta"><span class="cx-pill-name" id="cxPillName"></span><span class="cx-pill-price" id="cxPillPrice"></span></div>
+      <button type="button" class="cx-pill-btn" id="cxPillBtn" aria-label="Quick view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+
+    <div class="cx-rail" id="cxRail" role="group" aria-label="Choose a jacket"></div>
+
+    <button type="button" class="cx-scroll" id="cxScroll" aria-label="Next jacket">
+      <span class="cx-mouse" aria-hidden="true"><i></i></span><span class="cx-line" aria-hidden="true"></span><em>Scroll to Explore</em>
+    </button>
+
+    <div class="cx-ctrl">
+      <div class="cx-count" aria-live="polite"><b id="cxCur">03</b><span> / 06</span></div>
+      <div class="cx-btns">
+        <button type="button" class="cx-arrow" id="cxPrev" aria-label="Previous jacket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+        <button type="button" class="cx-arrow" id="cxNext" aria-label="Next jacket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 04 — HOODIES SHOWCASE (boutique hanging-rack, real physics) ===== -->
+  <section class="hx" id="hoodies" aria-label="Hoodies collection">
+    <div class="hx-bg" aria-hidden="true"></div>
+
+    <button type="button" class="hx-nav prev" id="hxPrev" aria-label="Previous hoodie">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+    </button>
+    <button type="button" class="hx-nav next" id="hxNext" aria-label="Next hoodie">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
+
+    <div class="hx-wrap">
+      <div class="hx-info">
+        <p class="hx-eyebrow"><span>04</span><i></i><span>HOODIES</span></p>
+        <h2 class="hx-title">Hoodies</h2>
+        <p class="hx-sub">Comfort Meets Style.</p>
+
+        <button type="button" class="hx-cta" id="hxExplore">
+          <span>Explore Collection</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+
+        <div class="hx-feats">
+          <div class="hx-feat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
+            <span>Ultra Soft</span>
+          </div>
+          <div class="hx-feat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>Premium Quality</span>
+          </div>
+          <div class="hx-feat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a2 2 0 1 0-2-2c0 1.1.9 2 2 2v2"/><path d="M12 8 3.5 14.5A1.5 1.5 0 0 0 4.4 17h15.2a1.5 1.5 0 0 0 .9-2.5L12 8z"/></svg>
+            <span>Timeless Fit</span>
+          </div>
         </div>
       </div>
 
-      <!-- Right Floating Jackets (3 slots) -->
-      <div class="cs-rack cs-rack-right" id="csRackRight" role="group" aria-label="Right jacket selection"></div>
-    </div>
-
-    <!-- Bottom Left Scroll Cue -->
-    <a class="cs-scroll-cue" href="#collections-details" id="csScrollCue">
-      <span class="cs-mouse" aria-hidden="true"><i></i></span>
-      <span>Scroll to Explore</span>
-    </a>
-
-    <!-- Bottom Right Pagination & Controls -->
-    <div class="cs-controls">
-      <div class="cs-counter" aria-live="polite">
-        <span class="cs-cur" id="csCur">04</span>
-        <span class="cs-tot">/ 06</span>
+      <div class="hx-stage">
+        <div class="hx-rack" id="hxRack" tabindex="0" aria-label="Hoodies rack — move across or use arrows to browse 4 hoodies">
+          <div class="hx-glow" aria-hidden="true"></div>
+          <div class="hx-rail-3d" aria-hidden="true">
+            <svg class="hx-rail-svg" viewBox="0 0 420 42" preserveAspectRatio="xMidYMid meet">
+              <g filter="url(#scRodShadow)">
+                <polygon points="18,6 402,25 402,31.2 18,14.2" fill="url(#scRodGrad)"/>
+                <line x1="20" y1="7.5" x2="400" y2="26" stroke="rgba(255,255,255,.55)" stroke-width="1.1" stroke-linecap="round"/>
+                <ellipse cx="17" cy="10.1" rx="6.2" ry="6.3" fill="url(#scCapGrad)" stroke="rgba(255,255,255,.16)" stroke-width="0.6"/>
+                <ellipse cx="403" cy="28.1" rx="4.9" ry="5.1" fill="url(#scCapGrad)" stroke="rgba(255,255,255,.14)" stroke-width="0.6"/>
+              </g>
+            </svg>
+          </div>
+          <div class="hx-items" id="hxItems">
+            <button type="button" class="hx-item" aria-label="Obsidian Heavyweight Hoodie (1 of 5)">
+              <img src="assets/Hoodie%20home/hoodie_black.png?v=5" alt="Obsidian Heavyweight Hoodie" draggable="false">
+            </button>
+            <button type="button" class="hx-item" aria-label="Heather Slate Hoodie (2 of 5)">
+              <img src="assets/Hoodie%20home/hoodie_grey.png?v=5" alt="Heather Slate Hoodie" draggable="false">
+            </button>
+            <button type="button" class="hx-item" aria-label="Bone Cream Fleece Hoodie (3 of 5)">
+              <img src="assets/Hoodie%20home/hoodie_cream.png?v=5" alt="Bone Cream Fleece Hoodie" draggable="false">
+            </button>
+            <button type="button" class="hx-item" aria-label="Contrast Stripe Black Hoodie (4 of 5)">
+              <img src="assets/Hoodie%20home/hoodie_black_stripe.png?v=5" alt="Contrast Stripe Black Hoodie" draggable="false">
+            </button>
+            <button type="button" class="hx-item" aria-label="Aura Apex Tech Hoodie (5 of 5)">
+              <img src="assets/Hoodie%20home/hoodie_tech.png?v=5" alt="Aura Apex Tech Hoodie" draggable="false">
+            </button>
+          </div>
+          <div class="hx-floor" aria-hidden="true"></div>
+        </div>
+        <div class="hx-bar-foot">
+          <div class="hx-dots" id="hxDots" aria-hidden="true"></div>
+          <span class="hx-active-name" id="hxActiveName">Obsidian Heavyweight</span>
+        </div>
       </div>
-      <div class="cs-nav-btns">
-        <button type="button" class="cs-arrow" id="csPrev" aria-label="Previous jacket">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-        </button>
-        <button type="button" class="cs-arrow" id="csNext" aria-label="Next jacket">
+    </div>
+  </section>
+
+  <!-- ===== 05 — THE SHIRTS (curved 3D studio lineup carousel) ===== -->
+  <section class="sx" id="shirts" aria-label="The Shirts collection">
+    <div class="sx-container">
+      <div class="sx-bg" aria-hidden="true"></div>
+
+      <header class="sx-head">
+        <p class="sx-eyebrow"><i></i><span>Our Collection</span><i></i></p>
+        <h2 class="sx-title">The Shirts</h2>
+        <p class="sx-sub">Find your perfect style with our premium shirts.</p>
+      </header>
+
+      <button type="button" class="sx-nav prev" id="sxPrev" aria-label="Previous shirt look">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+      </button>
+      <button type="button" class="sx-nav next" id="sxNext" aria-label="Next shirt look">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+
+      <div class="sx-stage" id="sxStage" tabindex="0" aria-label="Shirts 3D curved carousel — drag or use arrows to browse">
+        <svg class="sx-orbit" viewBox="0 0 1200 520" preserveAspectRatio="none" aria-hidden="true">
+          <ellipse cx="600" cy="255" rx="545" ry="225" fill="none" stroke="rgba(20,18,16,.13)" stroke-width="1.2"/>
+          <ellipse cx="600" cy="255" rx="430" ry="185" fill="none" stroke="rgba(20,18,16,.06)" stroke-width="1"/>
+        </svg>
+        <div class="sx-ring" id="sxRing"></div>
+      </div>
+
+      <div class="sx-foot">
+        <div class="sx-meta">
+          <span class="sx-count"><b id="sxCur">03</b> / 05</span>
+          <span class="sx-name" id="sxName">White Oxford Shirt</span>
+          <span class="sx-price" id="sxPrice">Rs. 5,499</span>
+        </div>
+        <div class="sx-dots" id="sxDots" aria-hidden="true"></div>
+        <button type="button" class="sx-explore" id="sxExplore">
+          <span>EXPLORE COLLECTION</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
       </div>
     </div>
   </section>
 
-  <!-- Quick-View Drawer / Modal for the Selected Jacket -->
-  <div class="cs-modal" id="csModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="csModalTitle">
-    <div class="cs-modal-backdrop" id="csModalBackdrop"></div>
-    <div class="cs-modal-card">
-      <button type="button" class="cs-modal-close" id="csModalClose" aria-label="Close quick view">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-      <div class="cs-modal-media">
-        <img id="csModalImg" src="" alt="">
+  <!-- ===== 06 — THE TROUSER EDIT (full-screen curved rail + physical store hover physics) ===== -->
+  <section class="tx" id="trousers" aria-label="The Trouser Edit collection">
+    <div class="tx-bg" aria-hidden="true"></div>
+
+    <header class="tx-head">
+      <p class="tx-eyebrow"><i></i><span>Our Collection</span><i></i></p>
+      <h2 class="tx-title">The Trouser Edit.</h2>
+      <p class="tx-sub">Classic fits. Modern comfort.</p>
+    </header>
+
+    <div class="tx-stage" id="txStage" tabindex="0" aria-label="Curved trouser rack — hover or use arrow keys to turn each piece from side to front view">
+      <svg class="tx-rail-svg" id="txRailSvg" aria-hidden="true"></svg>
+      <div class="tx-items" id="txItems"></div>
+    </div>
+
+    <div class="tx-foot">
+      <div class="tx-meta">
+        <span class="tx-count"><b id="txCur">15</b> Styles</span>
+        <span class="tx-name" id="txName">Hover rack to turn &amp; inspect</span>
+        <span class="tx-price" id="txPrice">Rs. 6,299+</span>
       </div>
-      <div class="cs-modal-body">
-        <span class="cs-modal-tag">AURA GENZE · SIGNATURE SERIES</span>
-        <h3 class="cs-modal-title" id="csModalTitle">Urban Hooded Shell</h3>
-        <p class="cs-modal-price" id="csModalPrice">Rs. 8,999</p>
-        <p class="cs-modal-desc" id="csModalDesc"></p>
-        <div class="cs-modal-sizes" role="radiogroup" aria-label="Select size">
-          <button type="button" class="cs-size" data-size="S">S</button>
-          <button type="button" class="cs-size is-selected" data-size="M">M</button>
-          <button type="button" class="cs-size" data-size="L">L</button>
-          <button type="button" class="cs-size" data-size="XL">XL</button>
+      <div class="tx-swatches" id="txSwatches" role="group" aria-label="Filter or jump by colorway"></div>
+      <button type="button" class="tx-explore" id="txExplore">
+        <span>EXPLORE COLLECTION</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <div class="cx-modal" id="cxModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="cxMTitle">
+    <div class="cx-m-back" id="cxMBack"></div>
+    <div class="cx-m-card">
+      <button type="button" class="cx-m-close" id="cxMClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      <div class="cx-m-media"><img id="cxMImg" src="" alt=""></div>
+      <div class="cx-m-body">
+        <span class="cx-m-tag">AURA GENZE · SIGNATURE SERIES</span>
+        <h3 id="cxMTitle"></h3>
+        <p class="cx-m-price" id="cxMPrice"></p>
+        <p class="cx-m-desc" id="cxMDesc"></p>
+        <div class="cx-m-sizes" role="radiogroup" aria-label="Select size">
+          <button type="button" class="cx-size" data-size="S">S</button>
+          <button type="button" class="cx-size is-on" data-size="M">M</button>
+          <button type="button" class="cx-size" data-size="L">L</button>
+          <button type="button" class="cx-size" data-size="XL">XL</button>
         </div>
-        <button type="button" class="cs-add-btn" id="csAddToBag">
-          <span>ADD TO BAG</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
+        <button type="button" class="cx-add" id="cxAdd"><span>ADD TO BAG</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
     </div>
   </div>
